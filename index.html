@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🐱 猫咪治愈站</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            padding: 40px 20px;
+            color: white;
+        }
+        
+        h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .subtitle {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            padding: 20px 0;
+        }
+        
+        .cat-card {
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .cat-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+        
+        .cat-card img {
+            width: 100%;
+            height: 250px;
+            object-fit: cover;
+            display: block;
+        }
+        
+        .cat-info {
+            padding: 20px;
+        }
+        
+        .cat-name {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 8px;
+        }
+        
+        .cat-desc {
+            color: #666;
+            font-size: 0.95em;
+            line-height: 1.5;
+        }
+        
+        .cat-tags {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+        
+        .tag {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+        }
+        
+        .loading {
+            text-align: center;
+            color: white;
+            padding: 40px;
+            font-size: 1.2em;
+        }
+        
+        .refresh-btn {
+            display: block;
+            margin: 30px auto;
+            padding: 15px 40px;
+            background: white;
+            color: #667eea;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+        }
+        
+        .refresh-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+        }
+        
+        footer {
+            text-align: center;
+            padding: 40px;
+            color: white;
+            opacity: 0.8;
+        }
+        
+        .heart {
+            color: #ff6b6b;
+            animation: heartbeat 1.5s ease-in-out infinite;
+        }
+        
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal img {
+            max-width: 90%;
+            max-height: 90%;
+            border-radius: 10px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        }
+        
+        .modal-close {
+            position: absolute;
+            top: 20px;
+            right: 40px;
+            color: white;
+            font-size: 3em;
+            cursor: pointer;
+            opacity: 0.8;
+            transition: opacity 0.3s;
+        }
+        
+        .modal-close:hover {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🐱 猫咪治愈站</h1>
+            <p class="subtitle">每天看看小猫咪，心情会变好哦 ~</p>
+        </header>
+        
+        <button class="refresh-btn" onclick="loadCats()">🔄 换一批猫咪</button>
+        
+        <div id="gallery" class="gallery">
+            <div class="loading">正在加载可爱的猫咪...</div>
+        </div>
+        
+        <footer>
+            <p>Made with <span class="heart">❤️</span> for cat lovers</p>
+            <p>图片来源: The Cat API</p>
+        </footer>
+    </div>
+    
+    <div id="modal" class="modal" onclick="closeModal()">
+        <span class="modal-close">&times;</span>
+        <img id="modal-img" src="" alt="猫咪">
+    </div>
+
+    <script>
+        const catNames = [
+            "咪咪", "橘子", "布丁", "奶茶", "糯米",
+            "汤圆", "年糕", "麻薯", "可乐", "雪碧",
+            "豆豆", "球球", "团团", "圆圆", "花花",
+            "小白", "小黑", "橘子", "灰灰", "大黄"
+        ];
+        
+        const catDescs = [
+            "这只小猫咪超级黏人，喜欢被摸摸头 ~",
+            "一看就是个小吃货，圆滚滚的好可爱！",
+            "眼神里充满了智慧（和困意）",
+            "正在思考猫生，勿扰...",
+            "这只猫猫会wink哦！",
+            "毛茸茸的，想rua！",
+            "看起来很有礼貌的样子",
+            "今日份可爱已送达",
+            "这只猫咪会治愈你的不开心",
+            "快来带我回家吧 ~"
+        ];
+        
+        const tags = ["#可爱", "#萌宠", "#治愈", "#小猫咪", "#吸猫"];
+        
+        function getRandomItem(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+        
+        function getRandomTags() {
+            const shuffled = [...tags].sort(() => 0.5 - Math.random());
+            return shuffled.slice(0, 2 + Math.floor(Math.random() * 2));
+        }
+        
+        async function loadCats() {
+            const gallery = document.getElementById('gallery');
+            gallery.innerHTML = '<div class="loading">正在加载可爱的猫咪...</div>';
+            
+            try {
+                // 使用 The Cat API 获取猫咪图片
+                const promises = [];
+                for (let i = 0; i < 12; i++) {
+                    promises.push(
+                        fetch('https://api.thecatapi.com/v1/images/search')
+                            .then(r => r.json())
+                            .then(data => data[0])
+                    );
+                }
+                
+                const cats = await Promise.all(promises);
+                
+                gallery.innerHTML = cats.map((cat, index) => `
+                    <div class="cat-card" onclick="openModal('${cat.url}')">
+                        <img src="${cat.url}" alt="可爱猫咪" loading="lazy">
+                        <div class="cat-info">
+                            <div class="cat-name">${getRandomItem(catNames)} #${index + 1}</div>
+                            <div class="cat-desc">${getRandomItem(catDescs)}</div>
+                            <div class="cat-tags">
+                                ${getRandomTags().map(tag => `<span class="tag">${tag}</span>`).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+                
+            } catch (error) {
+                gallery.innerHTML = '<div class="loading">加载失败，请刷新重试 ~</div>';
+                console.error('加载猫咪失败:', error);
+            }
+        }
+        
+        function openModal(url) {
+            document.getElementById('modal-img').src = url;
+            document.getElementById('modal').classList.add('active');
+        }
+        
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+        }
+        
+        // 页面加载时自动加载
+        loadCats();
+    </script>
+</body>
+</html>
